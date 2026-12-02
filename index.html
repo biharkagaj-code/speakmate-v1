@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#173b68">
+  <title>SpeakMate – Your English Teacher</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    :root{--navy:#173b68;--blue:#2867a8;--pale:#eef5fc;--ink:#172536}
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,#eaf3fc,#fff 55%);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
+    .app{max-width:520px;margin:auto;min-height:100vh;padding:20px 18px 30px;display:flex;flex-direction:column}
+    header{display:flex;justify-content:space-between;align-items:center}
+    h1{font-size:25px;margin:0;color:var(--navy);letter-spacing:-.5px}
+    .tag{font-size:12px;color:#58708a;margin-top:3px}
+    .pill{font-size:12px;background:#dceafa;color:var(--navy);padding:7px 11px;border-radius:30px}
+    .teacher{margin:30px auto 12px;text-align:center}
+    .avatar{width:142px;height:142px;border-radius:50%;background:#d9eaff;border:5px solid white;box-shadow:0 8px 28px #173b6820;display:grid;place-items:center;font-size:78px;margin:auto}
+    .teacher h2{margin:13px 0 4px;color:var(--navy);font-size:22px}
+    .teacher p{margin:0;color:#62758a;font-size:14px}
+    .panel{background:white;border:1px solid #e2ebf5;border-radius:20px;padding:17px;box-shadow:0 5px 20px #173b680d;margin-top:16px}
+    .label{font-size:12px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#6c8097}
+    #lesson{font-size:19px;line-height:1.45;margin:9px 0 4px;font-weight:650}
+    #meaning{font-size:15px;color:#53677e;margin:0}
+    .controls{display:flex;flex-direction:column;align-items:center;gap:10px;margin:22px 0 8px}
+    #mic{width:88px;height:88px;border:0;border-radius:50%;background:var(--blue);color:white;font-size:34px;box-shadow:0 8px 20px #2867a84a;cursor:pointer}
+    #mic.listening{background:#d44b4b;animation:pulse 1.2s infinite}
+    @keyframes pulse{50%{box-shadow:0 0 0 13px #d44b4b20}}
+    #mic:disabled{opacity:.55}
+    #status{font-size:13px;color:#60758d;text-align:center;min-height:20px}
+    .transcript{font-size:15px;line-height:1.5;min-height:48px;margin-top:8px;color:#24384e;white-space:pre-wrap}
+    .actions{display:flex;gap:9px;margin-top:13px}
+    button.secondary{flex:1;border:1px solid #cddded;background:#f5f9fe;color:var(--navy);border-radius:12px;padding:12px;font-weight:650}
+    .next{width:100%;border:0;background:var(--navy);color:white;padding:14px;border-radius:14px;font-size:15px;font-weight:700;margin-top:15px}
+    footer{text-align:center;font-size:11px;color:#8a9bad;margin-top:auto;padding-top:24px}
+  </style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <div><h1>SpeakMate</h1><div class="tag">Your friendly English teacher</div></div>
+    <div class="pill">Version 1 · Beta</div>
+  </header>
+
+  <section class="teacher">
+    <div class="avatar" aria-label="Teacher avatar">👩‍🏫</div>
+    <h2>Hello! नमस्ते!</h2>
+    <p>Let’s speak English together, one sentence at a time.</p>
+  </section>
+
+  <section class="panel">
+    <div class="label">Today's speaking practice</div>
+    <div id="lesson">My name is Junaid.</div>
+    <p id="meaning">मेरा नाम जुनैद है। अब इस वाक्य को English में बोलकर अभ्यास करें।</p>
+    <div class="actions">
+      <button class="secondary" id="hear">🔊 सुनें</button>
+      <button class="secondary" id="hint">Hindi help</button>
+    </div>
+  </section>
+
+  <section class="controls">
+    <button id="mic" aria-label="Tap to speak">🎙️</button>
+    <div id="status">माइक दबाएँ और English में बोलें।</div>
+  </section>
+
+  <section class="panel">
+    <div class="label">I heard you say</div>
+    <div class="transcript" id="transcript">आपकी आवाज़ यहाँ लिखी हुई दिखाई देगी।</div>
+    <div class="label" style="margin-top:12px">Teacher's feedback</div>
+    <div class="transcript" id="feedback">पहले ऊपर दिया गया वाक्य बोलकर देखें।</div>
+  </section>
+  <button class="next" id="next">Next sentence →</button>
+  <footer>SpeakMate prototype · Speech recognition depends on your browser and internet connection.</footer>
+</main>
+<script>
+const lessons = [
+  {en:"My name is Junaid.", hi:"मेरा नाम जुनैद है।"},
+  {en:"I live in Bihar.", hi:"मैं बिहार में रहता हूँ।"},
+  {en:"I want to learn English.", hi:"मैं अंग्रेज़ी सीखना चाहता हूँ।"},
+  {en:"How are you today?", hi:"आज आप कैसे हैं?"},
+  {en:"I am doing well, thank you.", hi:"मैं ठीक हूँ, धन्यवाद।"},
+  {en:"Please speak slowly.", hi:"कृपया धीरे बोलिए।"},
+  {en:"Could you help me, please?", hi:"क्या आप कृपया मेरी मदद कर सकते हैं?"}
+];
+let current=0, recognition=null;
+const lesson=document.getElementById('lesson'), meaning=document.getElementById('meaning');
+const mic=document.getElementById('mic'), status=document.getElementById('status');
+const transcript=document.getElementById('transcript'), feedback=document.getElementById('feedback');
+function showLesson(){lesson.textContent=lessons[current].en;meaning.textContent=lessons[current].hi;transcript.textContent="आपकी आवाज़ यहाँ लिखी हुई दिखाई देगी।";feedback.textContent="अब इस वाक्य को बोलकर देखें।";}
+function speak(text,lang){if(!('speechSynthesis' in window)){status.textContent="आपके browser में आवाज़ चलाने की सुविधा उपलब्ध नहीं है।";return;}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=lang;u.rate=.82;speechSynthesis.speak(u);}
+document.getElementById('hear').onclick=()=>speak(lessons[current].en,'en-IN');
+document.getElementById('hint').onclick=()=>speak(lessons[current].hi,'hi-IN');
+document.getElementById('next').onclick=()=>{current=(current+1)%lessons.length;showLesson();};
+function evaluateSpeech(words){
+ const clean=s=>s.toLowerCase().replace(/[^a-z ]/g,'').replace(/\s+/g,' ').trim();
+ const said=clean(words), target=clean(lessons[current].en);
+ if(said===target || said.includes(target.replace(/[.?!]$/,''))){
+   feedback.textContent="बहुत अच्छा! आपका वाक्य सही सुनाई दे रहा है। एक बार फिर बोलें।";
+   speak("Very good! Your sentence sounds correct. Say it one more time.",'en-IN');
+ } else {
+   feedback.textContent="अच्छी कोशिश! सही वाक्य है: “"+lessons[current].en+"”। इसे धीरे-धीरे दोहराएँ।";
+   speak("Good try. The correct sentence is: "+lessons[current].en,'en-IN');
+ }
+}
+mic.onclick=()=>{
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){status.textContent="इस browser में speech recognition उपलब्ध नहीं है। Android पर Google Chrome में खोलकर देखें।";return;}
+ recognition=new SR();recognition.lang='en-IN';recognition.interimResults=false;recognition.maxAlternatives=1;
+ recognition.onstart=()=>{mic.classList.add('listening');status.textContent="सुन रहा/रही हूँ… अब बोलिए।";};
+ recognition.onresult=e=>{const words=e.results[0][0].transcript;transcript.textContent=words;evaluateSpeech(words);};
+ recognition.onerror=e=>{status.textContent="आवाज़ पहचानने में समस्या हुई ("+e.error+")। फिर कोशिश करें।";};
+ recognition.onend=()=>{mic.classList.remove('listening');if(status.textContent.includes("सुन रहा"))status.textContent="माइक दबाएँ और फिर बोलें।";};
+ recognition.start();
+};
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+showLesson();
+</script>
+</body>
+</html>
