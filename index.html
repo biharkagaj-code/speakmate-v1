@@ -6,6 +6,7 @@
   <meta name="theme-color" content="#173b68">
   <title>SpeakMate – Your English Teacher</title>
   <link rel="manifest" href="manifest.json">
+  <link href="https://cdn.jsdelivr.net/npm/@n8n/chat/dist/style.css" rel="stylesheet"
   <style>
     :root{--navy:#173b68;--blue:#2867a8;--pale:#eef5fc;--ink:#172536}
     *{box-sizing:border-box}
@@ -116,5 +117,12 @@ mic.onclick=()=>{
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('./sw.js').catch(()=>{});
 showLesson();
 </script>
+<script type="module">
+  import { createChat } from 'https://cdn.jsdelivr.net/npm/@n8n/chat/dist/chat.bundle.es.js';
+
+  createChat({
+    webhookUrl: 'https://speakmate.app.n8n.cloud/webhook/cddebb5e-2842-40fb-bc66-2c9553fa857f/chat'
+  });
+</script>  
 </body>
 </html>
